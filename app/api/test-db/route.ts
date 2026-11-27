@@ -1,30 +1,50 @@
-import { NextResponse } from "next/server";
-import { prisma } from "@/lib/prisma";
+import net from "node:net";
+
+function testTcp(host: string, port: number, timeout = 10000) {
+  return new Promise((resolve) => {
+    const started = Date.now();
+    const socket = net.createConnection({ host, port });
+
+    const finish = (result: object) => {
+      socket.destroy();
+
+      resolve({
+        host,
+        port,
+        elapsedMs: Date.now() - started,
+        ...result,
+      });
+    };
+
+    socket.setTimeout(timeout);
+
+    socket.once("connect", () => {
+      finish({ tcp: "connected" });
+    });
+
+    socket.once("timeout", () => {
+      finish({ tcp: "timeout" });
+    });
+
+    socket.once("error", (error: NodeJS.ErrnoException) => {
+      finish({
+        tcp: "error",
+        code: error.code ?? "UNKNOWN",
+        message: error.message,
+      });
+    });
+  });
+}
 
 export async function GET() {
-  try {
-    const specialists = await prisma.specialist.count();
-    const patients = await prisma.patient.count();
-    const appointments = await prisma.appointment.count();
+  const results = await Promise.all([
+    testTcp("127.0.0.1", 3306),
+    testTcp("localhost", 3306),
+    testTcp("srv577.hstgr.io", 3306),
+  ]);
 
-    return NextResponse.json({
-      success: true,
-      database: "connected",
-      counts: {
-        specialists,
-        patients,
-        appointments,
-      },
-    });
-  } catch (error) {
-    console.error("Error conectando con la base de datos:", error);
-
-    return NextResponse.json(
-      {
-        success: false,
-        database: "error",
-      },
-      { status: 500 }
-    );
-  }
+  return Response.json({
+    success: true,
+    results,
+  });
 }
