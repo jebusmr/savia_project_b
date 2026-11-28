@@ -11,6 +11,7 @@ import Link from "next/link";
 
 type SpecialistCardProps = {
   id: string;
+  returnTo?: string;
   name: string;
   specialty: string;
   city: string;
@@ -24,6 +25,7 @@ type SpecialistCardProps = {
 
 export default function SpecialistCard({
   id,
+  returnTo,
   name,
   specialty,
   city,
@@ -178,7 +180,9 @@ export default function SpecialistCard({
 
         {/* Botón */}
         <Link
-          href={`/profesionales/${id}`}
+          href={`/profesionales/${id}?returnTo=${encodeURIComponent(
+            returnTo ?? "/especialistas"
+          )}`}
           className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl bg-[var(--color-primary)] py-3 font-semibold text-white transition hover:opacity-90"
         >
           Ver perfil

@@ -215,6 +215,11 @@ export default async function EspecialistasPage({
                   <SpecialistCard
                     key={specialist.id}
                     id={specialist.id}
+                    returnTo={
+                      specialtySlug
+                        ? `/especialistas?specialty=${encodeURIComponent(specialtySlug)}`
+                        : "/especialistas"
+                    }
                     name={`${specialist.title ?? ""} ${
                       specialist.firstName
                     } ${specialist.lastName}`.trim()}

@@ -21,12 +21,24 @@ interface PageProps {
   params: Promise<{
     id: string;
   }>;
+  searchParams: Promise<{
+    returnTo?: string;
+  }>;
 }
 
 export default async function SpecialistPage({
   params,
+  searchParams,
 }: PageProps) {
   const { id } = await params;
+  const { returnTo } = await searchParams;
+
+  const backUrl =
+    returnTo &&
+    returnTo.startsWith("/especialistas") &&
+    !returnTo.startsWith("//")
+      ? returnTo
+      : "/especialistas";
 
   // Consultamos directamente al especialista en MariaDB.
 
@@ -139,10 +151,10 @@ export default async function SpecialistPage({
     <main className="min-h-screen bg-gray-50">
       <div className="mx-auto max-w-7xl px-6 pt-6">
         <Link
-          href="/mi-cuenta"
+         href={backUrl}
           className="inline-flex items-center text-sm font-medium text-emerald-700 transition hover:text-emerald-800"
         >
-          ← Volver a mi panel
+          ← Volver a especialistas
         </Link>
       </div>
 
