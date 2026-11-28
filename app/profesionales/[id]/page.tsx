@@ -1,3 +1,4 @@
+
 import { notFound } from "next/navigation";
 import Link from "next/link";
 
@@ -13,7 +14,7 @@ import LocationSection from "@/components/specialists/LocationSection";
 import ReviewsSection from "@/components/specialists/ReviewsSection";
 import AwardsSection from "@/components/specialists/AwardsSection";
 
-
+import { prisma } from "@/lib/prisma";
 import { transformSpecialist } from "@/lib/transformers/specialist";
 
 interface PageProps {
@@ -27,55 +28,143 @@ export default async function SpecialistPage({
 }: PageProps) {
   const { id } = await params;
 
-  const response = await fetch(
-    `${process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000"}/api/specialists/${id}`,
-    {
-      cache: "no-store",
-    }
-  );
+  // Consultamos directamente al especialista en MariaDB.
 
-  if (!response.ok) {
+  const specialist = await prisma.specialist.findUnique({
+    where: {
+      id,
+    },
+
+    include: {
+      specialistprofile: true,
+
+      specialisteducation: {
+        orderBy: {
+          createdAt: "asc",
+        },
+      },
+
+      specialistexperience: {
+        orderBy: {
+          createdAt: "asc",
+        },
+      },
+
+      specialistcertification: {
+        orderBy: {
+          createdAt: "asc",
+        },
+      },
+
+      specialistaward: {
+        orderBy: {
+          createdAt: "asc",
+        },
+      },
+
+      specialistverification: true,
+
+      specialty: {
+        where: {
+          status: "ACTIVE",
+        },
+        orderBy: {
+          order: "asc",
+        },
+      },
+
+      sociallink: {
+        orderBy: {
+          createdAt: "asc",
+        },
+      },
+
+      specialistoffice: {
+        include: {
+          office: {
+            include: {
+              address: true,
+            },
+          },
+        },
+      },
+
+      specialistservice: {
+        where: {
+          status: "ACTIVE",
+        },
+        include: {
+          service: true,
+        },
+      },
+
+      specialistattentionarea: {
+        include: {
+          attentionarea: {
+            include: {
+              specialty: true,
+            },
+          },
+        },
+        orderBy: {
+          createdAt: "asc",
+        },
+      },
+
+      availability: {
+        where: {
+          status: "ACTIVE",
+        },
+        orderBy: [
+          {
+            dayOfWeek: "asc",
+          },
+          {
+            startTime: "asc",
+          },
+        ],
+      },
+    },
+  });
+
+  if (!specialist) {
     notFound();
   }
 
-  const result = await response.json();
+  // Transformamos los datos para los componentes visuales.
 
-  if (!result.success || !result.data) {
-    notFound();
-  }
-
-  const specialist = transformSpecialist(result.data);
+  const specialistData = transformSpecialist(specialist);
 
   return (
-  <main className="min-h-screen bg-gray-50">
-    <div className="mx-auto max-w-7xl px-6 pt-6">
-      <Link
-        href="/mi-cuenta"
-        className="inline-flex items-center text-sm font-medium text-emerald-700 transition hover:text-emerald-800"
-      >
-        ← Volver a mi panel
-      </Link>
-    </div>
+    <main className="min-h-screen bg-gray-50">
+      <div className="mx-auto max-w-7xl px-6 pt-6">
+        <Link
+          href="/mi-cuenta"
+          className="inline-flex items-center text-sm font-medium text-emerald-700 transition hover:text-emerald-800"
+        >
+          ← Volver a mi panel
+        </Link>
+      </div>
 
-    <SpecialistHero specialist={specialist} />
+      <SpecialistHero specialist={specialistData} />
 
-      <TrustCard specialist={specialist} />
+      <TrustCard specialist={specialistData} />
 
-      <PracticalInfo specialist={specialist} />
+      <PracticalInfo specialist={specialistData} />
 
-      <AboutSpecialist specialist={specialist} />
+      <AboutSpecialist specialist={specialistData} />
 
-      <AttentionAreasSection specialist={specialist} />
+      <AttentionAreasSection specialist={specialistData} />
 
-      <ExperienceSection specialist={specialist} />
+      <ExperienceSection specialist={specialistData} />
 
-      <EducationSection specialist={specialist} />
+      <EducationSection specialist={specialistData} />
 
-      <CertificationsSection specialist={specialist} />
+      <CertificationsSection specialist={specialistData} />
 
-      <AwardsSection specialist={specialist} />
+      <AwardsSection specialist={specialistData} />
 
-      <LocationSection specialist={specialist} />
+      <LocationSection specialist={specialistData} />
 
       <ReviewsSection />
     </main>
